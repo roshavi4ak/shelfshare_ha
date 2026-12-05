@@ -1,0 +1,450 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ShelfShare",
+        "description": "Свържете се с адреса на сървъра и ключ за Home Assistant от настройките на ShelfShare.",
+        "data": {
+          "base_url": "Адрес на сървъра на ShelfShare",
+          "api_key": "API ключ за ShelfShare",
+          "name": "Име"
+        }
+      },
+      "reauth_confirm": {
+        "title": "ShelfShare",
+        "description": "Въведете нов ключ за същия профил. Обектите и историята ще се запазят. При по-стара инсталация проверете дали ключът е за първоначалния профил.",
+        "data": {
+          "base_url": "Адрес на сървъра на ShelfShare",
+          "api_key": "API ключ за ShelfShare"
+        }
+      },
+      "reconfigure": {
+        "title": "ShelfShare",
+        "description": "Променете адреса на сървъра или ключа за същия профил.",
+        "data": {
+          "base_url": "Адрес на сървъра на ShelfShare",
+          "api_key": "API ключ за ShelfShare"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Няма връзка със ShelfShare. Опитайте по-късно.",
+      "invalid_auth": "Ключът е невалиден, изтекъл, оттеглен или без право за четене. Заменете го от настройките на ShelfShare.",
+      "invalid_response": "ShelfShare върна непълни или неочаквани данни.",
+      "rate_limited": "ShelfShare ограничава заявките. Изчакайте, преди да опитате отново.",
+      "invalid_url": "Използвайте HTTPS адрес без данни за вход, параметри или фрагменти. HTTP е разрешен само за локални адреси.",
+      "wrong_account": "Използвайте ключ за профила, който вече е свързан.",
+      "unknown": "Неочаквана грешка."
+    },
+    "abort": {
+      "already_configured": "Този профил в ShelfShare вече е настроен.",
+      "legacy_entry_reauth": "Първо обновете ключа на съществуващата интеграция, за да запазите обектите.",
+      "reauth_successful": "Ключът за ShelfShare е обновен.",
+      "reconfigure_successful": "Настройките на ShelfShare са обновени.",
+      "unknown": "Неочаквана грешка."
+    }
+  },
+  "options": {
+    "abort": {
+      "calendar_unavailable": "Календарът е недостъпен. Опитайте след следващото обновяване.",
+      "no_calendar_dates": "Няма предстоящи дати за настройване."
+    },
+    "step": {
+      "init": {
+        "title": "Настройки на ShelfShare",
+        "menu_options": {
+          "polling": "Обновяване",
+          "reminder_default": "Напомняне по подразбиране",
+          "event_reminder": "Напомняне за събитие или дата",
+          "series_reminder": "Напомняне за поредица",
+          "lending_reminders": "Напомняния за заеми",
+          "event_alerts": "Известия за промени в събития"
+        }
+      },
+      "reminder_default": {
+        "title": "Напомняне по подразбиране",
+        "data": {
+          "enabled": "Включи напомнянията по подразбиране",
+          "lead_time": "Минути преди началото"
+        }
+      },
+      "event_reminder": {
+        "title": "Избор на събитие или дата",
+        "data": {
+          "calendar_date": "Събитие или дата"
+        }
+      },
+      "series_reminder": {
+        "title": "Избор на поредица",
+        "data": {
+          "calendar_date": "Поредица"
+        }
+      },
+      "event_timing": {
+        "title": "Час на напомнянето",
+        "description": "Задайте напомняне за {event}.",
+        "data": {
+          "mode": "Настройка на напомнянето",
+          "lead_time": "Минути преди началото"
+        }
+      },
+      "lending_reminders": {
+        "title": "Напомняния за заеми",
+        "description": "Изберете 0 за известие веднага щом играта е готова и за личен заем на датата на напомнянето.",
+        "data": {
+          "pickup": "Запазена игра за получаване",
+          "pickup_hours": "Часове преди края на срока за получаване",
+          "club_due": "Наближаващ срок за клубен заем",
+          "club_due_hours": "Часове преди срока за клубен заем",
+          "club_overdue": "Просрочен клубен заем",
+          "personal": "Напомняне за личен заем",
+          "personal_hours": "Часове преди напомняне за личен заем"
+        }
+      },
+      "event_alerts": {
+        "title": "Известия за промени в събития",
+        "data": {
+          "event_alerts": "Известявай ме за промени в събитията ми"
+        }
+      },
+      "polling": {
+        "title": "Настройки на ShelfShare",
+        "data": {
+          "scan_interval": "Интервал на обновяване (секунди)"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "table_command_unavailable": {
+      "message": "Това действие е недостъпно за избраната маса."
+    },
+    "rules_not_allowed": {
+      "message": "Този ключ не позволява въпроси към помощника за правила."
+    },
+    "reminder_unavailable": {
+      "message": "Това напомняне вече не е налично."
+    },
+    "reminder_save_failed": {
+      "message": "Потвърждението за доставка не можа да се запази."
+    },
+    "cannot_connect": {
+      "message": "Няма връзка със ShelfShare. Опитайте по-късно."
+    },
+    "invalid_auth": {
+      "message": "Ключът е невалиден, изтекъл, оттеглен или без право за четене. Заменете го от настройките на ShelfShare."
+    },
+    "invalid_response": {
+      "message": "ShelfShare върна непълни или неочаквани данни."
+    },
+    "rate_limited": {
+      "message": "ShelfShare ограничава заявките. Изчакайте, преди да опитате отново."
+    },
+    "confirmation_required": {
+      "message": "Отворете ShelfShare, за да потвърдите приемане или отказ."
+    },
+    "actions_not_allowed": {
+      "message": "Този ключ е само за четене. Създайте ключ с разрешени действия в настройките на ShelfShare."
+    },
+    "not_loaded": {
+      "message": "Избраният профил в ShelfShare не е зареден."
+    },
+    "select_account": {
+      "message": "Изберете профил в ShelfShare, преди да изпълните действието."
+    },
+    "already_configured": {
+      "message": "Този профил в ShelfShare вече е настроен."
+    },
+    "wrong_account": {
+      "message": "Използвайте ключ за профила, който вече е свързан."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "game_night_calendar": {
+        "name": "Календар за игрови вечери в ShelfShare"
+      }
+    },
+    "sensor": {
+      "upcoming_events_count": {
+        "name": "ShelfShare Предстоящи събития"
+      },
+      "lent_out_active_count": {
+        "name": "ShelfShare Активно дадени игри"
+      },
+      "borrowed_active_count": {
+        "name": "ShelfShare Активно взети игри"
+      },
+      "collection_games_count": {
+        "name": "ShelfShare Игри в колекцията"
+      },
+      "libraries_count": {
+        "name": "ShelfShare Библиотеки"
+      },
+      "owned_libraries_count": {
+        "name": "ShelfShare Собствени библиотеки"
+      },
+      "unread_notifications_count": {
+        "name": "ShelfShare Непрочетени известия"
+      },
+      "actionable_notifications_count": {
+        "name": "ShelfShare Известия за действие"
+      },
+      "last_sync": {
+        "name": "ShelfShare Последна синхронизация"
+      },
+      "api_health": {
+        "name": "ShelfShare Състояние на API",
+        "state": {
+          "ok": "Работи нормално",
+          "unknown": "Неизвестно",
+          "auth_error": "Грешка при удостоверяване",
+          "rate_limited": "Ограничени заявки",
+          "degraded": "Влошено състояние"
+        }
+      }
+    }
+  },
+  "selector": {
+    "table_command": {
+      "options": {
+        "pick": "Избери игра",
+        "show": "Покажи масата",
+        "select": "Задай игра",
+        "load_kit": "Зареди комплект за игра",
+        "find": "Намери кутията на играта",
+        "start": "Започни играта",
+        "end": "Приключи играта",
+        "review": "Прегледай записа на играта",
+        "discard_review": "Изхвърли прегледа",
+        "agenda": "Виж плановете за игрова вечер",
+        "ask_rules": "Попитай за правилата",
+        "rules_result": "Виж отговора за правилата"
+      }
+    },
+    "reminder_mode": {
+      "options": {
+        "inherit": "Използвай наследената настройка",
+        "custom": "Задай минути преди началото",
+        "skip": "Пропусни напомнянето"
+      }
+    },
+    "notification_decision": {
+      "options": {
+        "view": "Отваряне в ShelfShare",
+        "snooze": "Отлагане с един час"
+      }
+    }
+  },
+  "services": {
+    "event_alert_details": {
+      "name": "Виж известието за събитие",
+      "description": "Известия за промени в събития",
+      "fields": {
+        "entry_id": {
+          "name": "Профил в ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Код на напомнянето"
+        }
+      }
+    },
+    "acknowledge_event_alert": {
+      "name": "Потвърди известието за събитие",
+      "description": "Потвърди известието за събитие",
+      "fields": {
+        "entry_id": {
+          "name": "Профил в ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Код на напомнянето"
+        }
+      }
+    },
+    "game_table": {
+      "name": "Управление на игрова маса",
+      "description": "Управление на игрова маса",
+      "fields": {
+        "command": {
+          "name": "Действие"
+        },
+        "table": {
+          "name": "Маса"
+        },
+        "game_id": {
+          "name": "Код на играта"
+        },
+        "game_name": {
+          "name": "Име на играта"
+        },
+        "shelf": {
+          "name": "Етикет на рафта"
+        },
+        "copy_tag": {
+          "name": "Етикет на кутията"
+        },
+        "players": {
+          "name": "Играчи"
+        },
+        "max_minutes": {
+          "name": "Най-много минути"
+        },
+        "max_complexity": {
+          "name": "Максимална сложност"
+        },
+        "title": {
+          "name": "Заглавие на игра"
+        },
+        "usernames": {
+          "name": "Потребителски имена на групата"
+        },
+        "owned_by": {
+          "name": "Потребителско име на домакина"
+        },
+        "with_packing": {
+          "name": "Включи списъка с игри"
+        },
+        "request_id": {
+          "name": "Код на заявката"
+        },
+        "review_id": {
+          "name": "Номер на прегледа на записа"
+        },
+        "question": {
+          "name": "Въпрос за правилата"
+        },
+        "question_id": {
+          "name": "Код на подготвен въпрос"
+        },
+        "locale": {
+          "name": "Език"
+        },
+        "entry_id": {
+          "name": "Профил в ShelfShare"
+        }
+      }
+    },
+    "lending_reminder_details": {
+      "name": "Виж напомнянето за заем",
+      "description": "Показва личните данни за дължимо напомняне за заем.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил в ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Код на напомнянето"
+        }
+      }
+    },
+    "acknowledge_lending_reminder": {
+      "name": "Потвърди напомнянето за заем",
+      "description": "Отбелязва, че напомнянето за заем е доставено.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил в ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Код на напомнянето"
+        }
+      }
+    },
+    "calendar_reminder_details": {
+      "name": "Виж напомнянето",
+      "description": "Показва какво трябва да носите за предстоящото събитие.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил в ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Код на напомнянето"
+        }
+      }
+    },
+    "acknowledge_calendar_reminder": {
+      "name": "Потвърди напомнянето",
+      "description": "Отбелязва, че напомнянето е доставено.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил в ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Код на напомнянето"
+        }
+      }
+    },
+    "refresh_now": {
+      "name": "Обновяване сега",
+      "description": "Обновява данните от ShelfShare.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил",
+          "description": "Изберете профил, ако са свързани няколко профила в ShelfShare."
+        }
+      }
+    },
+    "get_diagnostics": {
+      "name": "Получаване на диагностика",
+      "description": "Връща диагностика и броячи без лични данни.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил",
+          "description": "Изберете профил, ако са свързани няколко профила в ShelfShare."
+        }
+      }
+    },
+    "mark_notification_read": {
+      "name": "Отбелязване на известие като прочетено",
+      "description": "Отбелязва известие като прочетено.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил",
+          "description": "Изберете профил, ако са свързани няколко профила в ShelfShare."
+        },
+        "notification_id": {
+          "name": "Известие",
+          "description": "Референция към известието в ShelfShare."
+        }
+      }
+    },
+    "complete_notification": {
+      "name": "Приключване на известие",
+      "description": "Отбелязва известие като прочетено и приключено. Не приема покана или заявка за заемане.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил",
+          "description": "Изберете профил, ако са свързани няколко профила в ShelfShare."
+        },
+        "notification_id": {
+          "name": "Известие",
+          "description": "Референция към известието в ShelfShare."
+        }
+      }
+    },
+    "run_notification_action": {
+      "name": "Отваряне или отлагане на известие",
+      "description": "Отбелязва известието като отворено и връща адреса му или отлага този тип известия с един час. Приемането и отказът се потвърждават в ShelfShare.",
+      "fields": {
+        "entry_id": {
+          "name": "Профил",
+          "description": "Изберете профил, ако са свързани няколко профила в ShelfShare."
+        },
+        "notification_id": {
+          "name": "Известие",
+          "description": "Референция към известието в ShelfShare."
+        },
+        "notification_type": {
+          "name": "Тип известие",
+          "description": "Типът от данните на известието."
+        },
+        "related_id": {
+          "name": "Свързан елемент",
+          "description": "Референция към свързания елемент от известието."
+        },
+        "decision": {
+          "name": "Действие",
+          "description": "Отваряне или отлагане; важните решения се потвърждават в ShelfShare."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,450 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ShelfShare",
+        "description": "Connectez-vous avec l’adresse du serveur et une clé Home Assistant créée dans les paramètres de ShelfShare.",
+        "data": {
+          "base_url": "Adresse du serveur ShelfShare",
+          "api_key": "Clé API ShelfShare",
+          "name": "Nom"
+        }
+      },
+      "reauth_confirm": {
+        "title": "ShelfShare",
+        "description": "Saisissez une nouvelle clé pour le même compte. Les entités et l’historique seront conservés. Pour une ancienne installation, vérifiez que la clé appartient au compte d’origine.",
+        "data": {
+          "base_url": "Adresse du serveur ShelfShare",
+          "api_key": "Clé API ShelfShare"
+        }
+      },
+      "reconfigure": {
+        "title": "ShelfShare",
+        "description": "Modifiez l’adresse du serveur ou la clé du même compte.",
+        "data": {
+          "base_url": "Adresse du serveur ShelfShare",
+          "api_key": "Clé API ShelfShare"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Connexion à ShelfShare impossible. Réessayez plus tard.",
+      "invalid_auth": "La clé est invalide, expirée, révoquée ou sans droit de lecture. Remplacez-la dans les paramètres de ShelfShare.",
+      "invalid_response": "ShelfShare a renvoyé des données incomplètes ou inattendues.",
+      "rate_limited": "ShelfShare limite les requêtes. Patientez avant de réessayer.",
+      "invalid_url": "Utilisez une adresse HTTPS sans identifiants, paramètres ni fragment. HTTP est autorisé uniquement pour les adresses locales.",
+      "wrong_account": "Utilisez une clé du compte déjà connecté.",
+      "unknown": "Erreur inattendue."
+    },
+    "abort": {
+      "already_configured": "Ce compte ShelfShare est déjà configuré.",
+      "legacy_entry_reauth": "Authentifiez à nouveau l’entrée ShelfShare existante pour conserver ses entités.",
+      "reauth_successful": "Identifiants ShelfShare mis à jour.",
+      "reconfigure_successful": "Configuration de ShelfShare mise à jour.",
+      "unknown": "Erreur inattendue."
+    }
+  },
+  "options": {
+    "abort": {
+      "calendar_unavailable": "Le calendrier est indisponible. Réessayez après sa prochaine actualisation.",
+      "no_calendar_dates": "Aucune date à venir à configurer."
+    },
+    "step": {
+      "init": {
+        "title": "Options ShelfShare",
+        "menu_options": {
+          "polling": "Fréquence d’actualisation",
+          "reminder_default": "Rappel par défaut",
+          "event_reminder": "Rappel par événement ou date",
+          "series_reminder": "Rappel pour une série",
+          "lending_reminders": "Rappels de prêt",
+          "event_alerts": "Alertes de modification d’événement"
+        }
+      },
+      "reminder_default": {
+        "title": "Rappel par défaut des événements",
+        "data": {
+          "enabled": "Activer les rappels par défaut",
+          "lead_time": "Minutes avant le début"
+        }
+      },
+      "event_reminder": {
+        "title": "Choisir un événement ou une date",
+        "data": {
+          "calendar_date": "Événement ou date"
+        }
+      },
+      "series_reminder": {
+        "title": "Choisir une série récurrente",
+        "data": {
+          "calendar_date": "Série"
+        }
+      },
+      "event_timing": {
+        "title": "Heure du rappel",
+        "description": "Réglez le rappel pour {event}.",
+        "data": {
+          "mode": "Réglage du rappel",
+          "lead_time": "Minutes avant le début"
+        }
+      },
+      "lending_reminders": {
+        "title": "Rappels de prêt",
+        "description": "Choisissez 0 pour être prévenu dès qu’une réservation est prête et à la date du rappel pour un prêt personnel.",
+        "data": {
+          "pickup": "Réservation prête à retirer",
+          "pickup_hours": "Heures avant la fin du délai de retrait",
+          "club_due": "Prêt de club bientôt à rendre",
+          "club_due_hours": "Heures avant l’échéance du prêt de club",
+          "club_overdue": "Prêt de club en retard",
+          "personal": "Rappel de prêt personnel",
+          "personal_hours": "Heures avant le rappel de prêt personnel"
+        }
+      },
+      "event_alerts": {
+        "title": "Alertes de modification d’événement",
+        "data": {
+          "event_alerts": "Me prévenir des changements de mes événements"
+        }
+      },
+      "polling": {
+        "title": "Options de ShelfShare",
+        "data": {
+          "scan_interval": "Intervalle d’actualisation (secondes)"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "table_command_unavailable": {
+      "message": "Cette action est indisponible pour la table sélectionnée."
+    },
+    "rules_not_allowed": {
+      "message": "Cette clé ne permet pas d’interroger l’assistant sur les règles."
+    },
+    "reminder_unavailable": {
+      "message": "Ce rappel n’est plus disponible."
+    },
+    "reminder_save_failed": {
+      "message": "La confirmation de remise n’a pas pu être enregistrée."
+    },
+    "cannot_connect": {
+      "message": "Connexion à ShelfShare impossible. Réessayez plus tard."
+    },
+    "invalid_auth": {
+      "message": "La clé est invalide, expirée, révoquée ou sans droit de lecture. Remplacez-la dans les paramètres de ShelfShare."
+    },
+    "invalid_response": {
+      "message": "ShelfShare a renvoyé des données incomplètes ou inattendues."
+    },
+    "rate_limited": {
+      "message": "ShelfShare limite les requêtes. Patientez avant de réessayer."
+    },
+    "confirmation_required": {
+      "message": "Ouvrez ShelfShare pour confirmer une acceptation ou un refus."
+    },
+    "actions_not_allowed": {
+      "message": "Cette clé est en lecture seule. Créez une clé autorisant les actions dans les paramètres de ShelfShare."
+    },
+    "not_loaded": {
+      "message": "Le compte ShelfShare sélectionné n’est pas chargé."
+    },
+    "select_account": {
+      "message": "Sélectionnez un compte ShelfShare avant cette action."
+    },
+    "already_configured": {
+      "message": "Ce compte ShelfShare est déjà configuré."
+    },
+    "wrong_account": {
+      "message": "Utilisez une clé du compte déjà connecté."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "game_night_calendar": {
+        "name": "Calendrier des soirées jeux ShelfShare"
+      }
+    },
+    "sensor": {
+      "upcoming_events_count": {
+        "name": "ShelfShare Événements à venir"
+      },
+      "lent_out_active_count": {
+        "name": "ShelfShare Jeux prêtés actifs"
+      },
+      "borrowed_active_count": {
+        "name": "ShelfShare Jeux empruntés actifs"
+      },
+      "collection_games_count": {
+        "name": "ShelfShare Jeux de la collection"
+      },
+      "libraries_count": {
+        "name": "ShelfShare Bibliothèques"
+      },
+      "owned_libraries_count": {
+        "name": "ShelfShare Bibliothèques possédées"
+      },
+      "unread_notifications_count": {
+        "name": "ShelfShare Notifications non lues"
+      },
+      "actionable_notifications_count": {
+        "name": "ShelfShare Notifications en attente"
+      },
+      "last_sync": {
+        "name": "ShelfShare Dernière synchronisation"
+      },
+      "api_health": {
+        "name": "ShelfShare État de l’API",
+        "state": {
+          "ok": "Opérationnel",
+          "unknown": "Inconnu",
+          "auth_error": "Erreur d’authentification",
+          "rate_limited": "Requêtes limitées",
+          "degraded": "Dégradé"
+        }
+      }
+    }
+  },
+  "selector": {
+    "table_command": {
+      "options": {
+        "pick": "Suggérer un jeu",
+        "show": "Afficher la table",
+        "select": "Sélectionner un jeu",
+        "load_kit": "Charger le kit de jeu",
+        "find": "Trouver la boîte",
+        "start": "Démarrer la partie",
+        "end": "Terminer la partie",
+        "review": "Vérifier la partie",
+        "discard_review": "Abandonner la vérification",
+        "agenda": "Consulter les soirées jeux",
+        "ask_rules": "Poser une question sur les règles",
+        "rules_result": "Lire la réponse sur les règles"
+      }
+    },
+    "reminder_mode": {
+      "options": {
+        "inherit": "Utiliser le réglage hérité",
+        "custom": "Fixer le délai",
+        "skip": "Ignorer le rappel"
+      }
+    },
+    "notification_decision": {
+      "options": {
+        "view": "Ouvrir dans ShelfShare",
+        "snooze": "Reporter d’une heure"
+      }
+    }
+  },
+  "services": {
+    "event_alert_details": {
+      "name": "Consulter l’alerte d’événement",
+      "description": "Alertes de modification d’événement",
+      "fields": {
+        "entry_id": {
+          "name": "Compte ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Référence du rappel"
+        }
+      }
+    },
+    "acknowledge_event_alert": {
+      "name": "Confirmer la remise de l’alerte",
+      "description": "Confirmer la remise de l’alerte",
+      "fields": {
+        "entry_id": {
+          "name": "Compte ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Référence du rappel"
+        }
+      }
+    },
+    "game_table": {
+      "name": "Gérer la table de jeu",
+      "description": "Gérer la table de jeu",
+      "fields": {
+        "command": {
+          "name": "Action"
+        },
+        "table": {
+          "name": "Table"
+        },
+        "game_id": {
+          "name": "Identifiant du jeu"
+        },
+        "game_name": {
+          "name": "Nom du jeu"
+        },
+        "shelf": {
+          "name": "Étiquette du rayon"
+        },
+        "copy_tag": {
+          "name": "Tag de la boîte"
+        },
+        "players": {
+          "name": "Joueurs"
+        },
+        "max_minutes": {
+          "name": "Minutes maximum"
+        },
+        "max_complexity": {
+          "name": "Complexité maximale"
+        },
+        "title": {
+          "name": "Titre du jeu"
+        },
+        "usernames": {
+          "name": "Pseudos du groupe"
+        },
+        "owned_by": {
+          "name": "Pseudo de l’hôte"
+        },
+        "with_packing": {
+          "name": "Inclure les jeux à apporter"
+        },
+        "request_id": {
+          "name": "Référence de la demande"
+        },
+        "review_id": {
+          "name": "Référence de vérification de la partie"
+        },
+        "question": {
+          "name": "Question sur les règles"
+        },
+        "question_id": {
+          "name": "Identifiant de question préparée"
+        },
+        "locale": {
+          "name": "Langue"
+        },
+        "entry_id": {
+          "name": "Compte ShelfShare"
+        }
+      }
+    },
+    "lending_reminder_details": {
+      "name": "Consulter le rappel de prêt",
+      "description": "Affiche les détails privés d’un rappel de prêt arrivé à échéance.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Référence du rappel"
+        }
+      }
+    },
+    "acknowledge_lending_reminder": {
+      "name": "Confirmer le rappel de prêt",
+      "description": "Confirme qu’un rappel de prêt a été remis.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Référence du rappel"
+        }
+      }
+    },
+    "calendar_reminder_details": {
+      "name": "Consulter le détail du rappel",
+      "description": "Affiche votre liste privée de jeux pour un rappel arrivé à échéance.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Référence du rappel"
+        }
+      }
+    },
+    "acknowledge_calendar_reminder": {
+      "name": "Confirmer le rappel",
+      "description": "Confirme qu’un rappel a été remis.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte ShelfShare"
+        },
+        "reminder_id": {
+          "name": "Référence du rappel"
+        }
+      }
+    },
+    "refresh_now": {
+      "name": "Actualiser maintenant",
+      "description": "Actualise les données de ShelfShare.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte",
+          "description": "Choisissez le compte si plusieurs comptes ShelfShare sont connectés."
+        }
+      }
+    },
+    "get_diagnostics": {
+      "name": "Obtenir un diagnostic",
+      "description": "Renvoie l’état de l’intégration et les compteurs sans données personnelles.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte",
+          "description": "Choisissez le compte si plusieurs comptes ShelfShare sont connectés."
+        }
+      }
+    },
+    "mark_notification_read": {
+      "name": "Marquer la notification comme lue",
+      "description": "Marque une notification comme lue.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte",
+          "description": "Choisissez le compte si plusieurs comptes ShelfShare sont connectés."
+        },
+        "notification_id": {
+          "name": "Notification",
+          "description": "Référence de la notification dans ShelfShare."
+        }
+      }
+    },
+    "complete_notification": {
+      "name": "Terminer la notification",
+      "description": "Marque une notification comme lue et terminée. N’accepte aucune invitation ni demande de prêt.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte",
+          "description": "Choisissez le compte si plusieurs comptes ShelfShare sont connectés."
+        },
+        "notification_id": {
+          "name": "Notification",
+          "description": "Référence de la notification dans ShelfShare."
+        }
+      }
+    },
+    "run_notification_action": {
+      "name": "Ouvrir ou reporter la notification",
+      "description": "Marque la notification comme ouverte et renvoie son adresse ShelfShare, ou reporte ce type de notification d’une heure. L’acceptation et le refus se confirment dans ShelfShare.",
+      "fields": {
+        "entry_id": {
+          "name": "Compte",
+          "description": "Choisissez le compte si plusieurs comptes ShelfShare sont connectés."
+        },
+        "notification_id": {
+          "name": "Notification",
+          "description": "Référence de la notification dans ShelfShare."
+        },
+        "notification_type": {
+          "name": "Type de notification",
+          "description": "Type indiqué dans les données de la notification."
+        },
+        "related_id": {
+          "name": "Élément lié",
+          "description": "Référence de l’élément lié indiquée dans les données de la notification."
+        },
+        "decision": {
+          "name": "Décision",
+          "description": "Ouvrir dans ShelfShare ou reporter ; les décisions importantes restent dans ShelfShare."
+        }
+      }
+    }
+  }
+}

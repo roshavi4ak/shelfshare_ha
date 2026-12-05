@@ -1,0 +1,38 @@
+language: en
+intents:
+  ShelfShareNextGameNight:
+    data:
+      - sentences:
+          - "When is my next game night"
+          - "When's my next game night"
+  ShelfSharePacking:
+    data:
+      - sentences:
+          - "What did I promise to bring to game night"
+          - "What games am I bringing to game night"
+          - "What do I need to bring"
+  ShelfSharePick:
+    data:
+      - sentences:
+          - "What can {shelfshare_players} of us play in {shelfshare_minutes} minutes"
+      - sentences:
+          - "What can five of us play in an hour"
+        slots:
+          shelfshare_players: 5
+          shelfshare_minutes: 60
+  ShelfShareRule:
+    data:
+      - sentences:
+          - "Ask ShelfShare rules {shelfshare_rule}"
+lists:
+  shelfshare_players:
+    range:
+      from: 1
+      to: 20
+  shelfshare_minutes:
+    range:
+      from: 5
+      to: 300
+      step: 5
+  shelfshare_rule:
+    wildcard: true

@@ -1,0 +1,58 @@
+blueprint:
+  name: ShelfShare Default Room Preset
+  description: Run room actions for games without a game-specific preset at this table.
+  domain: automation
+  homeassistant:
+    min_version: 2024.8.0
+  input:
+    shelfshare_account:
+      name: ShelfShare account
+      selector:
+        config_entry:
+          integration: shelfshare
+    table:
+      name: Table identifier
+      default: game_room
+      selector:
+        text: {}
+    mapped_games:
+      name: Game IDs with their own presets
+      default: ""
+      selector:
+        text: {}
+    start_actions:
+      name: Default setup actions
+      default: []
+      selector:
+        action: {}
+    cleanup_actions:
+      name: Default cleanup actions
+      default: []
+      selector:
+        action: {}
+variables:
+  mapped_games: !input mapped_games
+trigger:
+  - platform: event
+    event_type: shelfshare_table_changed
+    event_data:
+      entry_id: !input shelfshare_account
+      table: !input table
+      command: start
+    id: start
+  - platform: event
+    event_type: shelfshare_table_changed
+    event_data:
+      entry_id: !input shelfshare_account
+      table: !input table
+      command: end
+    id: end
+condition:
+  - condition: template
+    value_template: "{{ trigger.event.data.game_id not in mapped_games.split(',') | map('trim') | list }}"
+action:
+  - choose:
+      - conditions: "{{ trigger.id == 'start' }}"
+        sequence: !input start_actions
+      - conditions: "{{ trigger.id == 'end' }}"
+        sequence: !input cleanup_actions

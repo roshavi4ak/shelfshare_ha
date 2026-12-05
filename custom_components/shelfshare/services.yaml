@@ -1,101 +1,215 @@
 refresh_now:
-  name: Refresh now
-  description: Immediately refreshes ShelfShare data from the backend.
   fields:
     entry_id:
-      name: Config entry id
-      description: Optional ShelfShare config entry id when multiple entries are configured.
       required: false
       selector:
-        text:
-
+        config_entry:
+          integration: shelfshare
+calendar_reminder_details:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: shelfshare
+    reminder_id:
+      required: true
+      selector:
+        text: null
+acknowledge_calendar_reminder:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: shelfshare
+    reminder_id:
+      required: true
+      selector:
+        text: null
 get_diagnostics:
-  name: Get diagnostics
-  description: Returns local coordinator and backend diagnostics for ShelfShare.
   fields:
     entry_id:
-      name: Config entry id
-      description: Optional ShelfShare config entry id when multiple entries are configured.
       required: false
       selector:
+        config_entry:
+          integration: shelfshare
+lending_reminder_details:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: shelfshare
+    reminder_id:
+      required: true
+      selector:
+        text: null
+event_alert_details:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: shelfshare
+    reminder_id:
+      required: true
+      selector:
+        text: null
+acknowledge_event_alert:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: shelfshare
+    reminder_id:
+      required: true
+      selector:
+        text: null
+game_table:
+  fields:
+    entry_id:
+      selector:
+        config_entry:
+          integration: shelfshare
+    command:
+      required: true
+      selector:
+        select:
+          translation_key: table_command
+          options: [pick, show, select, load_kit, find, start, end, review, discard_review, agenda, ask_rules, rules_result]
+    table:
+      example: game_room
+      selector:
+        text: null
+    game_id:
+      selector:
+        text: null
+    game_name:
+      selector:
+        text: null
+    shelf:
+      selector:
+        text: null
+    copy_tag:
+      selector:
+        text: null
+    players:
+      selector:
+        number:
+          min: 1
+          max: 100
+          mode: box
+    max_minutes:
+      selector:
+        number:
+          min: 5
+          max: 1440
+          mode: box
+    max_complexity:
+      selector:
+        number:
+          min: 1
+          max: 5
+          step: 0.1
+          mode: box
+    title:
+      selector:
+        text: null
+    usernames:
+      selector:
         text:
-
+          multiple: true
+    owned_by:
+      selector:
+        text: null
+    with_packing:
+      selector:
+        boolean: null
+    request_id:
+      selector:
+        text: null
+    review_id:
+      selector:
+        text: null
+    question:
+      selector:
+        text: null
+    question_id:
+      selector:
+        text: null
+    locale:
+      selector:
+        select:
+          options: [en, bg, de, es, fr]
+acknowledge_lending_reminder:
+  fields:
+    entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: shelfshare
+    reminder_id:
+      required: true
+      selector:
+        text: null
 mark_notification_read:
-  name: Mark notification as read
-  description: Marks a ShelfShare notification as read.
   fields:
     entry_id:
-      name: Config entry id
-      description: Optional ShelfShare config entry id when multiple entries are configured.
-      example: "abc123entry"
+      example: abc123entry
       required: false
       selector:
-        text:
+        config_entry:
+          integration: shelfshare
     notification_id:
-      name: Notification id
-      description: Numeric ShelfShare notification id.
       required: true
       example: 123
       selector:
         number:
           mode: box
-
 complete_notification:
-  name: Complete notification
-  description: Marks a ShelfShare notification as read and completed.
   fields:
     entry_id:
-      name: Config entry id
       required: false
       selector:
-        text:
+        config_entry:
+          integration: shelfshare
     notification_id:
-      name: Notification id
       required: true
       example: 123
       selector:
         number:
           mode: box
-
 run_notification_action:
-  name: Run notification action
-  description: Runs an actionable ShelfShare notification decision.
   fields:
     entry_id:
-      name: Config entry id
       required: false
       selector:
-        text:
+        config_entry:
+          integration: shelfshare
     notification_id:
-      name: Notification id
       required: true
       example: 123
       selector:
         number:
           mode: box
     notification_type:
-      name: Notification type
-      description: ShelfShare notification type.
       required: true
       example: lend_request
       selector:
-        text:
+        text: null
     related_id:
-      name: Related id
-      description: Related item id from ShelfShare notification payload.
       required: true
-      example: "456"
+      example: '456'
       selector:
-        text:
+        text: null
     decision:
-      name: Decision
-      description: Action decision to execute.
       required: false
       default: view
       selector:
         select:
           options:
-            - accept
-            - decline
-            - snooze
-            - view
+          - view
+          - snooze
+          translation_key: notification_decision

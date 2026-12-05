@@ -1,0 +1,55 @@
+blueprint:
+  name: ShelfShare Rulebook Answer
+  description: Send a rulebook answer and page citations to a private phone.
+  domain: automation
+  homeassistant:
+    min_version: 2024.8.0
+  input:
+    shelfshare_account:
+      name: ShelfShare account
+      selector:
+        config_entry:
+          integration: shelfshare
+    table:
+      name: Table identifier
+      default: game_room
+      selector:
+        text: {}
+    phone_notification:
+      name: Phone notification action
+      selector:
+        text: {}
+variables:
+  phone_notification: !input phone_notification
+mode: parallel
+trigger:
+  - platform: event
+    event_type: shelfshare_table_rules_ready
+    event_data:
+      entry_id: !input shelfshare_account
+      table: !input table
+condition:
+  - condition: template
+    value_template: "{{ phone_notification.startswith('notify.mobile_app_') }}"
+action:
+  - service: shelfshare.game_table
+    data:
+      entry_id: !input shelfshare_account
+      command: rules_result
+      request_id: "{{ trigger.event.data.request_id }}"
+    response_variable: result
+  - service: "{{ phone_notification }}"
+    data:
+      title: "{{ result.game_name }}"
+      message: |-
+        {% if result.status == 'ready' -%}
+        {{ result.answer }}
+        {% for cite in result.citations %}Rulebook pages {{ cite.from_page }}–{{ cite.to_page }}
+        {% endfor %}
+        {%- else -%}
+        A supported rules answer is unavailable.
+        {%- endif %}
+      data:
+        tag: "{{ result.request_id }}"
+        url: "{{ result.game_url | default('') }}"
+        clickAction: "{{ result.game_url | default('') }}"

@@ -29,8 +29,8 @@ function Invoke-RobocopySync {
         '/NFL',
         '/NDL',
         '/NP',
-        '/XD', '.git', 'dist', '__pycache__',
-        '/XF', '*.pyc', '*.pyo'
+        '/XD', '.git', 'dist', '__pycache__', '.pytest_cache', '.ruff_cache', '.venv',
+        '/XF', '*.pyc', '*.pyo', '.coverage*'
     )
 
     if ($ListOnly) {

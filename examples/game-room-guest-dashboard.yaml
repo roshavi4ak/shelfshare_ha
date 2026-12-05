@@ -1,0 +1,11 @@
+title: Game room guest display
+views:
+  - title: Table
+    cards:
+      - type: markdown
+        content: |
+          {% set game = state_attr('sensor.shelfshare_game_room', 'game_name') %}
+          {% if game %}## {{ game }}{% else %}Choose a game to begin.{% endif %}
+      - type: entities
+        entities:
+          - timer.shelfshare_turn

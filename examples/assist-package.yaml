@@ -1,0 +1,66 @@
+# Use this package on the private Assist installation that owns input_text.shelfshare_entry.
+intent_script:
+  ShelfShareNextGameNight:
+    action:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          command: agenda
+        response_variable: agenda
+      - stop: ""
+        response_variable: agenda
+    speech:
+      text: >-
+        {% if action_response.event %}
+        {{ action_response.event.title }} is on {{ as_local(as_datetime(action_response.event.starts_at)).strftime('%A %d %B at %H:%M') }}.
+        {% else %}You have no upcoming ShelfShare events.{% endif %}
+  ShelfSharePacking:
+    action:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          command: agenda
+          with_packing: true
+        response_variable: agenda
+      - stop: ""
+        response_variable: agenda
+    speech:
+      text: >-
+        {% if action_response.event and action_response.event.packing %}
+        {% set games = (action_response.event.packing.event_games + action_response.event.packing.table_games) | unique | list %}
+        {% if games %}You are bringing {{ games | join(', ') }}.{% else %}There are no games on your packing list.{% endif %}
+        {% else %}There is no upcoming packing list.{% endif %}
+  ShelfSharePick:
+    action:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          command: pick
+          players: "{{ shelfshare_players }}"
+          max_minutes: "{{ shelfshare_minutes }}"
+        response_variable: games
+      - stop: ""
+        response_variable: games
+    speech:
+      text: >-
+        {% if action_response['items'] %}
+        You could play {{ action_response['items'] | map(attribute='name') | join(', ') }}. {{ action_response.attribution }}.
+        {% else %}There are no matching games in your collection.{% endif %}
+  ShelfShareRule:
+    action:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          table: game_room
+          command: ask_rules
+          question: "{{ shelfshare_rule }}"
+          locale: en
+        response_variable: rules
+      - stop: ""
+        response_variable: rules
+    speech:
+      text: >-
+        {% if action_response.status == 'ready' %}{{ action_response.answer }}
+        {% elif action_response.status == 'pending' %}I'm checking the rulebook for this game.
+        {% elif action_response.status == 'needs_game' %}Select the game and edition at the table first.
+        {% else %}I couldn't find a supported answer for the selected game.{% endif %}

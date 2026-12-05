@@ -1,211 +1,260 @@
+"""Polling and actions with truthful health, bounded backoff and safe errors."""
+
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from datetime import timedelta
 import hashlib
 import json
 import logging
-from typing import Any
-
-from aiohttp import ClientError
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    HomeAssistantError,
+    ServiceValidationError,
+)
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import ACTION_PATH, CONF_API_KEY, CONF_BASE_URL, CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL, DIAGNOSTICS_PATH, DOMAIN, SUMMARY_PATH
+from .api import (
+    ActionForbidden,
+    CannotConnect,
+    ConfirmationRequired,
+    InvalidAuth,
+    InvalidResponse,
+    RateLimited,
+    ShelfShareApi,
+)
+from .const import (
+    CONF_API_KEY,
+    CONF_BASE_URL,
+    CONF_SCAN_INTERVAL,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+)
+from .reminders import CalendarReminders
+
+if TYPE_CHECKING:
+    from .event_alerts import EventAlerts
+    from .lending_reminders import LendingReminders
+    from .game_table import GameTables
 
 _LOGGER = logging.getLogger(__name__)
+_Data = TypeVar("_Data")
+
+
+class ShelfShareUpdateFailed(UpdateFailed, HomeAssistantError):
+    """Support translated update errors on the advertised 2024.8 minimum too."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        if issubclass(UpdateFailed, HomeAssistantError):
+            UpdateFailed.__init__(self, **kwargs)
+        else:
+            HomeAssistantError.__init__(self, **kwargs)
+
+
+class ShelfShareReadCoordinator(DataUpdateCoordinator[_Data]):
+    """Independent polling for one companion view using the verified account."""
+
+    def __init__(self, hass: HomeAssistant, summary: ShelfShareCoordinator, view: str) -> None:
+        super().__init__(
+            hass, _LOGGER, name=f"{DOMAIN}_{view}", update_interval=summary.update_interval
+        )
+        self.api = summary.api
+        self.entry = summary.entry
+        self._retry_at: datetime | None = None
+
+    async def _read(self, fetch):
+        if self._retry_at and datetime.now(UTC) < self._retry_at:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="rate_limited")
+        try:
+            return await fetch()
+        except RateLimited as err:
+            self._retry_at = datetime.now(UTC) + timedelta(seconds=err.retry_after)
+            key = "rate_limited"
+        except InvalidAuth:
+            self.entry.async_start_reauth(self.hass)
+            key = "invalid_auth"
+        except InvalidResponse:
+            key = "invalid_response"
+        except CannotConnect:
+            key = "cannot_connect"
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key=key)
 
 
 class ShelfShareCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.entry = entry
-        self._base_url = str(entry.data[CONF_BASE_URL]).rstrip("/")
-        self._api_key = str(entry.data[CONF_API_KEY])
-        self._session = async_get_clientsession(hass)
-        self._last_success_at: str | None = None
-        self._last_error_at: str | None = None
-        self._last_error: str | None = None
-
-        interval_seconds = int(
-            entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        self.calendar_coordinator: DataUpdateCoordinator | None = None
+        self.calendar_reminders: CalendarReminders | None = None
+        self.lending_reminders: LendingReminders | None = None
+        self.event_alerts: EventAlerts | None = None
+        self.game_tables: GameTables | None = None
+        self.api = ShelfShareApi(
+            async_get_clientsession(hass),
+            entry.data[CONF_BASE_URL],
+            entry.data[CONF_API_KEY],
         )
-
+        self._last_success_at = None
+        self._last_error_at = None
+        self._last_error = None
+        self._health = "unknown"
+        self._retry_at = None
+        interval = max(
+            30,
+            min(
+                3600, int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+            ),
+        )
         super().__init__(
             hass,
             logger=_LOGGER,
-            name=f"{DOMAIN}_{entry.title}",
-            update_interval=timedelta(seconds=max(30, interval_seconds)),
+            name=DOMAIN,
+            update_interval=timedelta(seconds=interval),
         )
 
     @property
-    def summary_url(self) -> str:
-        return f"{self._base_url}{SUMMARY_PATH}"
+    def api_health_status(self):
+        return self._health
 
-    @property
-    def action_url(self) -> str:
-        return f"{self._base_url}{ACTION_PATH}"
-
-    @property
-    def diagnostics_url(self) -> str:
-        return f"{self._base_url}{DIAGNOSTICS_PATH}"
-
-    @property
-    def headers(self) -> dict[str, str]:
+    def local_diagnostics(self):
         return {
-            "Content-Type": "application/json",
-            "x-shelfshare-api-key": self._api_key,
-            "Authorization": f"Bearer {self._api_key}",
-            "apikey": self._api_key,
-        }
-
-    def _now_iso(self) -> str:
-        return datetime.now(UTC).isoformat()
-
-    def _build_notification_action_idempotency_key(
-        self, payload: dict[str, Any]
-    ) -> str:
-        action_payload = payload.get("payload")
-        if not isinstance(action_payload, dict):
-            return hashlib.sha256(json.dumps(payload, sort_keys=True).encode("utf-8")).hexdigest()
-
-        material = {
-            "entry_id": self.entry.entry_id,
-            "action": payload.get("action"),
-            "decision": payload.get("decision", "view"),
-            "notificationId": action_payload.get("notificationId"),
-            "type": action_payload.get("type"),
-            "relatedId": action_payload.get("relatedId"),
-        }
-        serialized = json.dumps(material, sort_keys=True, separators=(",", ":"))
-        return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
-
-    @property
-    def api_health_status(self) -> str:
-        if self.last_update_success:
-            return "ok"
-
-        error_text = (self._last_error or "").lower()
-        if "rate limit" in error_text or "429" in error_text:
-            return "rate_limited"
-        if "invalid shelfshare api key" in error_text or "missing summary_read" in error_text:
-            return "auth_error"
-        if self._last_error:
-            return "degraded"
-        return "unknown"
-
-    def local_diagnostics(self) -> dict[str, Any]:
-        return {
-            "generated_at": self._now_iso(),
-            "entry_id": self.entry.entry_id,
-            "entry_title": self.entry.title,
             "last_update_success": self.last_update_success,
             "last_success_at": self._last_success_at,
             "last_error_at": self._last_error_at,
             "last_error": self._last_error,
-            "api_health": self.api_health_status,
-            "poll_interval_seconds": int(
-                self.entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-            ),
+            "api_health": self._health,
+            "poll_interval_seconds": int(self.update_interval.total_seconds()),
         }
 
-    async def _async_update_data(self) -> dict[str, Any]:
-        try:
-            async with self._session.get(
-                self.summary_url,
-                headers=self.headers,
-                timeout=20,
-            ) as response:
-                if response.status == 401:
-                    raise ConfigEntryAuthFailed("Invalid ShelfShare API key")
-                if response.status == 403:
-                    raise ConfigEntryAuthFailed(
-                        "ShelfShare API key is inactive or missing summary_read scope"
-                    )
-                if response.status >= 400:
-                    body = await response.text()
-                    raise UpdateFailed(
-                        f"Summary endpoint error {response.status}: {body[:200]}"
-                    )
-                data = await response.json()
-                if not isinstance(data, dict):
-                    raise UpdateFailed("Unexpected summary payload from ShelfShare")
-                self._last_success_at = self._now_iso()
-                self._last_error = None
-                return data
-        except ConfigEntryAuthFailed:
-            self._last_error = "Authentication failed"
-            self._last_error_at = self._now_iso()
-            raise
-        except ClientError as err:
-            self._last_error = str(err)
-            self._last_error_at = self._now_iso()
-            raise ConfigEntryNotReady(f"Network error contacting ShelfShare: {err}") from err
-        except UpdateFailed:
-            self._last_error = "Update failed"
-            self._last_error_at = self._now_iso()
-            raise
-        except Exception as err:  # pragma: no cover
-            self._last_error = str(err)
-            self._last_error_at = self._now_iso()
-            raise UpdateFailed(f"Unexpected ShelfShare update error: {err}") from err
+    def _record_error(self, key, health="degraded"):
+        self._last_error = key
+        self._health = health
+        self._last_error_at = datetime.now(UTC).isoformat()
 
-    async def async_run_action(self, payload: dict[str, Any]) -> dict[str, Any]:
+    async def _async_update_data(self):
+        if self._retry_at and datetime.now(UTC) < self._retry_at:
+            raise ShelfShareUpdateFailed(
+                translation_domain=DOMAIN, translation_key="rate_limited"
+            )
         try:
-            action_name = payload.get("action")
-            if action_name == "notification_action" and not payload.get("idempotencyKey"):
-                payload = dict(payload)
-                payload["idempotencyKey"] = self._build_notification_action_idempotency_key(payload)
+            data = await self.api.summary()
+        except InvalidAuth as err:
+            self._record_error("invalid_auth", "auth_error")
+            raise ConfigEntryAuthFailed(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            ) from err
+        except RateLimited as err:
+            self._retry_at = datetime.now(UTC) + timedelta(seconds=err.retry_after)
+            self._record_error("rate_limited", "rate_limited")
+            raise ShelfShareUpdateFailed(
+                translation_domain=DOMAIN, translation_key="rate_limited"
+            ) from err
+        except (CannotConnect, InvalidResponse) as err:
+            key = (
+                "invalid_response"
+                if isinstance(err, InvalidResponse)
+                else "cannot_connect"
+            )
+            self._record_error(key)
+            raise ShelfShareUpdateFailed(
+                translation_domain=DOMAIN, translation_key=key
+            ) from err
+        self._last_success_at = datetime.now(UTC).isoformat()
+        self._last_error = None
+        self._retry_at = None
+        self._health = "ok"
+        return data
 
-            async with self._session.post(
-                self.action_url,
-                headers=self.headers,
-                json=payload,
-                timeout=20,
-            ) as response:
-                body = await response.json(content_type=None)
-                if response.status >= 400:
-                    error_message = body.get("error") if isinstance(body, dict) else str(body)
-                    raise UpdateFailed(
-                        f"Action endpoint error {response.status}: {error_message}"
-                    )
-                if not isinstance(body, dict):
-                    return {"success": True, "result": body}
-                return body
-        except ClientError as err:
-            raise UpdateFailed(f"Network error calling ShelfShare action endpoint: {err}") from err
+    def _build_notification_action_idempotency_key(self, payload):
+        material = {
+            "entry_id": self.entry.entry_id,
+            "action": payload.get("action"),
+            "decision": payload.get("decision", "view"),
+            "payload": payload.get("payload"),
+        }
+        return hashlib.sha256(
+            json.dumps(material, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
 
-    async def async_get_diagnostics(self) -> dict[str, Any]:
-        local = self.local_diagnostics()
+    async def async_run_action(self, payload):
+        if payload.get("action") == "notification_action":
+            if payload.get("decision", "view") not in ("view", "snooze"):
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN, translation_key="confirmation_required"
+                )
+            payload = dict(payload)
+            payload.setdefault(
+                "idempotencyKey",
+                self._build_notification_action_idempotency_key(payload),
+            )
         try:
-            async with self._session.get(
-                self.diagnostics_url,
-                headers=self.headers,
-                timeout=20,
-            ) as response:
-                body = await response.json(content_type=None)
-                if response.status >= 400:
-                    return {
-                        "local": local,
-                        "server": {
-                            "error": body.get("error") if isinstance(body, dict) else str(body),
-                            "status_code": response.status,
-                        },
+            return await self.api.action(payload)
+        except ActionForbidden as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="actions_not_allowed"
+            ) from err
+        except ConfirmationRequired as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="confirmation_required"
+            ) from err
+        except InvalidAuth as err:
+            self.entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="invalid_auth"
+            ) from err
+        except (CannotConnect, InvalidResponse, RateLimited) as err:
+            key = "rate_limited" if isinstance(err, RateLimited) else "cannot_connect"
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=key
+            ) from err
+
+    async def async_get_diagnostics(self):
+        result = {"local": self.local_diagnostics()}
+        try:
+            server = await self.api.diagnostics()
+            # Only counters, booleans and health timestamps; never return auth or payload data.
+            rate_limits = server.get("rate_limits")
+            health = server.get("health")
+            result["server"] = {
+                "rate_limits": {
+                    name: {
+                        k: v
+                        for k, v in values.items()
+                        if k
+                        in {
+                            "window_seconds",
+                            "max_requests",
+                            "recent_requests",
+                            "remaining_requests",
+                            "limited",
+                        }
+                        and type(v) in (int, bool)
                     }
-                if not isinstance(body, dict):
-                    return {
-                        "local": local,
-                        "server": {"error": "Unexpected diagnostics payload"},
-                    }
-                return {
-                    "local": local,
-                    "server": body,
-                }
-        except ClientError as err:
-            return {
-                "local": local,
-                "server": {"error": f"Network error: {err}"},
+                    for name, values in (
+                        rate_limits.items() if isinstance(rate_limits, dict) else []
+                    )
+                    if name in {"summary", "action"} and isinstance(values, dict)
+                },
+                "health": {},
             }
+            if isinstance(health, dict):
+                failures = health.get("recent_failures_last_hour")
+                if type(failures) is int:
+                    result["server"]["health"]["recent_failures_last_hour"] = failures
+                for key in ("last_summary_success_at", "last_action_success_at"):
+                    value = health.get(key)
+                    if value is None:
+                        result["server"]["health"][key] = None
+                    elif isinstance(value, str):
+                        try:
+                            result["server"]["health"][key] = datetime.fromisoformat(
+                                value.replace("Z", "+00:00")
+                            ).isoformat()
+                        except ValueError:
+                            pass
+        except (CannotConnect, InvalidAuth, InvalidResponse, RateLimited):
+            result["server"] = {"available": False}
+        return result

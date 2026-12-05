@@ -1,0 +1,183 @@
+# Copy this package for each room and give each helper and script a unique name.
+# Set shelfshare_entry to your ShelfShare configuration entry ID.
+input_text:
+  shelfshare_entry:
+    name: ShelfShare account entry
+  shelfshare_host_phone:
+    name: ShelfShare host phone notification action
+  shelfshare_pick_game_id:
+    name: Game ID to select
+    max: 64
+  shelfshare_pick_game_name:
+    name: Game name to select
+    max: 255
+input_boolean:
+  shelfshare_round_warned:
+    name: Warning given for this round
+input_number:
+  shelfshare_turn_seconds:
+    name: Turn length in seconds
+    min: 5
+    max: 7200
+    step: 1
+    mode: box
+    initial: 120
+  shelfshare_warning_seconds:
+    name: Warning before turn ends in seconds
+    min: 1
+    max: 120
+    step: 1
+    mode: box
+    initial: 15
+timer:
+  shelfshare_turn:
+    name: Turn timer
+    duration: "00:02:00"
+    restore: true
+script:
+  shelfshare_select_game:
+    alias: Select game for this table
+    sequence:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          table: game_room
+          command: select
+          game_id: "{{ states('input_text.shelfshare_pick_game_id') }}"
+          game_name: "{{ states('input_text.shelfshare_pick_game_name') }}"
+      - service: shelfshare.game_table
+        continue_on_error: true
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          table: game_room
+          command: load_kit
+  shelfshare_new_turn:
+    alias: Next turn
+    sequence:
+      - service: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.shelfshare_round_warned
+      - service: timer.start
+        target:
+          entity_id: timer.shelfshare_turn
+        data:
+          duration: "{{ states('input_number.shelfshare_turn_seconds') | int(120) }}"
+  shelfshare_start_room:
+    alias: Start game session
+    sequence:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          table: game_room
+          command: start
+  shelfshare_find_box:
+    alias: Find game box
+    sequence:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          table: game_room
+          command: find
+        response_variable: result
+      - condition: template
+        value_template: "{{ states('input_text.shelfshare_host_phone').startswith('notify.mobile_app_') }}"
+      - service: "{{ states('input_text.shelfshare_host_phone') }}"
+        data:
+          title: "{{ result.game_name }}"
+          message: "{{ result.shelf or 'Use the game link to check your copy.' }}"
+          data:
+            url: "{{ result.game_url }}"
+            clickAction: "{{ result.game_url }}"
+  shelfshare_end_room:
+    alias: End game session
+    sequence:
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          table: game_room
+          command: end
+      - service: timer.cancel
+        target:
+          entity_id: timer.shelfshare_turn
+      - service: script.shelfshare_review_play
+        continue_on_error: true
+  shelfshare_review_play:
+    alias: Send play review to host phone
+    sequence:
+      - condition: template
+        value_template: "{{ states('input_text.shelfshare_host_phone').startswith('notify.mobile_app_') }}"
+      - service: shelfshare.game_table
+        data:
+          entry_id: "{{ states('input_text.shelfshare_entry') }}"
+          table: game_room
+          command: review
+        response_variable: result
+      - condition: template
+        value_template: "{{ result.review and result.review.url }}"
+      - service: "{{ states('input_text.shelfshare_host_phone') }}"
+        data:
+          title: "{{ result.review.game_name }}"
+          message: Review this play in ShelfShare.
+          data:
+            tag: "{{ result.review.session_id }}"
+            url: "{{ result.review.url }}"
+            clickAction: "{{ result.review.url }}"
+template:
+  - trigger:
+      - platform: event
+        event_type: shelfshare_table_changed
+        event_data:
+          table: game_room
+    condition:
+      - condition: template
+        value_template: "{{ trigger.event.data.entry_id == states('input_text.shelfshare_entry') }}"
+    sensor:
+      - name: ShelfShare Game Room
+        unique_id: shelfshare_game_room
+        state: "{{ trigger.event.data.game_id }}"
+        attributes:
+          game_name: "{{ trigger.event.data.game_name }}"
+          shelf: "{{ trigger.event.data.shelf }}"
+          game_url: "{{ trigger.event.data.game_url }}"
+          kit_url: "{{ trigger.event.data.kit_url }}"
+          setup_steps: "{{ trigger.event.data.setup_steps or [] }}"
+automation:
+  - alias: ShelfShare turn warning
+    id: shelfshare_turn_warning
+    trigger:
+      - platform: time_pattern
+        seconds: "/1"
+    condition:
+      - condition: state
+        entity_id: timer.shelfshare_turn
+        state: active
+      - condition: state
+        entity_id: input_boolean.shelfshare_round_warned
+        state: "off"
+      - condition: template
+        value_template: >-
+          {% set finish = as_timestamp(state_attr('timer.shelfshare_turn', 'finishes_at'), 0) %}
+          {{ 0 < finish - as_timestamp(now()) <= states('input_number.shelfshare_warning_seconds') | int(15) }}
+    action:
+      - service: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.shelfshare_round_warned
+      - event: shelfshare_turn_warning
+        event_data:
+          table: game_room
+  - alias: ShelfShare turn finished
+    id: shelfshare_turn_finished
+    trigger:
+      - platform: event
+        event_type: timer.finished
+        event_data:
+          entity_id: timer.shelfshare_turn
+    condition:
+      - condition: template
+        value_template: >-
+          {% set finished = as_timestamp(trigger.event.data.finished_at, 0) %}
+          {{ 0 <= as_timestamp(now()) - finished < 5 }}
+    action:
+      - event: shelfshare_turn_finished
+        event_data:
+          table: game_room

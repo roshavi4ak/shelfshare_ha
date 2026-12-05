@@ -1,14 +1,14 @@
 {
   "domain": "shelfshare",
   "name": "ShelfShare",
-  "version": "0.3.1",
-  "documentation": "https://github.com/roshavi4ak/ShelfShare",
-  "issue_tracker": "https://github.com/roshavi4ak/ShelfShare/issues",
-  "requirements": [],
   "codeowners": [
     "@roshavi4ak"
   ],
   "config_flow": true,
+  "documentation": "https://github.com/roshavi4ak/shelfshare_ha",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
-  "integration_type": "service"
+  "issue_tracker": "https://github.com/roshavi4ak/ShelfShare/issues",
+  "requirements": [],
+  "version": "0.4.0"
 }

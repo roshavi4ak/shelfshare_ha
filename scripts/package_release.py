@@ -34,7 +34,9 @@ def build_file_list(root: Path) -> list[Path]:
             continue
 
         relative = path.relative_to(root)
-        if relative.parts[0] in {"dist", ".git", "__pycache__"}:
+        if any(part in {"dist", ".git", "__pycache__", ".pytest_cache", ".ruff_cache", ".venv", "tests", ".github"} for part in relative.parts):
+            continue
+        if path.name.startswith(".coverage") or path.name in {"pytest.ini", ".DS_Store"}:
             continue
 
         if path.suffix in {".pyc", ".pyo"}:

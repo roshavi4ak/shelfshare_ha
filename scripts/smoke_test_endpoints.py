@@ -53,7 +53,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--decision",
-        choices=["accept", "decline", "snooze", "view"],
+        choices=["snooze", "view"],
         default="view",
         help="Decision for --test-action notification_action (default: view)",
     )

@@ -3,12 +3,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import ShelfShareCoordinator
@@ -22,62 +27,55 @@ class ShelfShareSensorDescription(SensorEntityDescription):
 SENSOR_DESCRIPTIONS: tuple[ShelfShareSensorDescription, ...] = (
     ShelfShareSensorDescription(
         key="upcoming_events_count",
-        name="ShelfShare Upcoming Events",
         icon="mdi:calendar-clock",
         value_key="upcoming_events_count",
     ),
     ShelfShareSensorDescription(
         key="lent_out_active_count",
-        name="ShelfShare Lent Out Active",
         icon="mdi:share-variant",
         value_key="lent_out_active_count",
     ),
     ShelfShareSensorDescription(
         key="borrowed_active_count",
-        name="ShelfShare Borrowed Active",
         icon="mdi:swap-horizontal",
         value_key="borrowed_active_count",
     ),
     ShelfShareSensorDescription(
         key="collection_games_count",
-        name="ShelfShare Collection Games",
         icon="mdi:cards",
         value_key="collection_games_count",
     ),
     ShelfShareSensorDescription(
         key="libraries_count",
-        name="ShelfShare Libraries",
         icon="mdi:library-shelves",
         value_key="libraries_count",
     ),
     ShelfShareSensorDescription(
         key="owned_libraries_count",
-        name="ShelfShare Owned Libraries",
         icon="mdi:bookshelf",
         value_key="owned_libraries_count",
     ),
     ShelfShareSensorDescription(
         key="unread_notifications_count",
-        name="ShelfShare Unread Notifications",
         icon="mdi:bell-badge",
         value_key="unread_notifications_count",
     ),
     ShelfShareSensorDescription(
         key="actionable_notifications_count",
-        name="ShelfShare Actionable Notifications",
         icon="mdi:bell-alert",
         value_key="actionable_notifications_count",
     ),
     ShelfShareSensorDescription(
         key="last_sync",
-        name="ShelfShare Last Sync",
+        device_class=SensorDeviceClass.TIMESTAMP,
         icon="mdi:clock-check-outline",
         value_key="generated_at",
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
     ShelfShareSensorDescription(
         key="api_health",
-        name="ShelfShare API Health",
+        device_class=SensorDeviceClass.ENUM,
+        options=["ok", "unknown", "auth_error", "rate_limited", "degraded"],
         icon="mdi:heart-pulse",
         value_key="api_health",
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -112,14 +110,27 @@ class ShelfShareSensor(CoordinatorEntity[ShelfShareCoordinator], SensorEntity):
         self.entity_description = description
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_has_entity_name = True
-        self._attr_name = description.name
+        self._attr_translation_key = description.key
+        self._unrecorded_attributes = frozenset(
+            {
+                "events",
+                "notifications",
+                "recent_lends",
+                "libraries",
+                "collection_preview",
+            }
+        )
+
+    @property
+    def available(self) -> bool:
+        return self.entity_description.key == "api_health" or super().available
 
     @property
     def native_value(self) -> Any:
         data = self.coordinator.data or {}
 
         if self.entity_description.key == "last_sync":
-            return data.get("generated_at")
+            return dt_util.parse_datetime(data.get("generated_at", ""))
 
         if self.entity_description.key == "api_health":
             return self.coordinator.api_health_status
@@ -142,7 +153,24 @@ class ShelfShareSensor(CoordinatorEntity[ShelfShareCoordinator], SensorEntity):
         if key in {"unread_notifications_count", "actionable_notifications_count"}:
             notifications = data.get("notifications", [])
             if isinstance(notifications, list):
-                return {"notifications": notifications}
+                return {
+                    "notifications": [
+                        _public_fields(
+                            row,
+                            (
+                                "id",
+                                "type",
+                                "related_id",
+                                "created_at",
+                                "is_read",
+                                "completed",
+                                "url",
+                            ),
+                        )
+                        for row in notifications
+                        if isinstance(row, dict)
+                    ]
+                }
 
         if key in {"lent_out_active_count", "borrowed_active_count"}:
             lends_key = (
@@ -152,12 +180,34 @@ class ShelfShareSensor(CoordinatorEntity[ShelfShareCoordinator], SensorEntity):
             )
             lends = data.get(lends_key, data.get("recent_lends", []))
             if isinstance(lends, list):
-                return {"recent_lends": lends}
+                return {
+                    "recent_lends": [
+                        _public_fields(
+                            row,
+                            (
+                                "id",
+                                "status",
+                                "requested_date",
+                                "lend_date",
+                                "reminder_date",
+                                "games",
+                            ),
+                        )
+                        for row in lends
+                        if isinstance(row, dict)
+                    ]
+                }
 
         if key == "libraries_count":
             libraries = data.get("libraries", [])
             if isinstance(libraries, list):
-                return {"libraries": libraries}
+                return {
+                    "libraries": [
+                        _public_fields(row, ("id", "name", "is_owned"))
+                        for row in libraries
+                        if isinstance(row, dict)
+                    ]
+                }
 
         if key == "owned_libraries_count":
             libraries = data.get("libraries", [])
@@ -166,9 +216,20 @@ class ShelfShareSensor(CoordinatorEntity[ShelfShareCoordinator], SensorEntity):
                     library
                     for library in libraries
                     if isinstance(library, dict)
-                    and library.get("owner_id") == data.get("user", {}).get("id")
+                    and (
+                        library.get("is_owned") is True
+                        or (
+                            "is_owned" not in library
+                            and library.get("owner_id")
+                            == data.get("user", {}).get("id")
+                        )
+                    )
                 ]
-                return {"libraries": owned}
+                return {
+                    "libraries": [
+                        _public_fields(row, ("id", "name", "is_owned")) for row in owned
+                    ]
+                }
 
         if key == "collection_games_count":
             preview = data.get("collection_preview", [])
@@ -186,3 +247,7 @@ class ShelfShareSensor(CoordinatorEntity[ShelfShareCoordinator], SensorEntity):
             }
 
         return None
+
+
+def _public_fields(row, fields):
+    return {key: row[key] for key in fields if key in row}

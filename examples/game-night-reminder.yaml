@@ -1,0 +1,92 @@
+blueprint:
+  name: ShelfShare Game Night Reminder
+  description: Send a private reminder with your packing list and a link to the Event.
+  domain: automation
+  homeassistant:
+    min_version: 2024.8.0
+  input:
+    shelfshare_account:
+      name: ShelfShare account
+      selector:
+        config_entry:
+          integration: shelfshare
+    phone_notification:
+      name: Private notification action
+      description: Enter your phone action or a dedicated private notify action.
+      selector:
+        text: {}
+    event_games_label:
+      name: Event packing label
+      default: Event packing list
+      selector:
+        text: {}
+    series_games_label:
+      name: Series packing label
+      default: Series packing list
+      selector:
+        text: {}
+    table_games_label:
+      name: Table commitments label
+      default: Games to bring to this date's tables
+      selector:
+        text: {}
+    room_venue:
+      name: Game room venue
+      description: Enter the Event venue name that identifies your game room. Leave blank for notifications only.
+      default: ""
+      selector:
+        text: {}
+    room_prep:
+      name: Room preparation
+      description: Choose the actions to run when the Event is at your game room.
+      default: []
+      selector:
+        action: {}
+mode: parallel
+max: 100
+variables:
+  phone_notification: !input phone_notification
+  event_games_label: !input event_games_label
+  series_games_label: !input series_games_label
+  table_games_label: !input table_games_label
+  room_venue: !input room_venue
+trigger:
+  - platform: event
+    event_type: shelfshare_calendar_reminder_due
+    event_data:
+      entry_id: !input shelfshare_account
+condition:
+  - condition: template
+    value_template: "{{ phone_notification.startswith('notify.') }}"
+action:
+  - service: shelfshare.calendar_reminder_details
+    data:
+      entry_id: !input shelfshare_account
+      reminder_id: "{{ trigger.event.data.reminder_id }}"
+    response_variable: reminder
+  - service: "{{ phone_notification }}"
+    data:
+      title: "{{ reminder.title }}"
+      message: |-
+        {{ as_local(as_datetime(reminder.starts_at)).strftime('%Y-%m-%d %H:%M') }}
+        {%- if reminder.event_games %}
+        {{ series_games_label if reminder.event_games_scope == 'series' else event_games_label }}: {{ reminder.event_games | join(', ') }}
+        {%- endif %}
+        {%- if reminder.table_games %}
+        {{ table_games_label }}: {{ reminder.table_games | join(', ') }}
+        {%- endif %}
+        {% if not phone_notification.startswith('notify.mobile_app_') %}
+        {{ reminder.url }}
+        {% endif %}
+      data: >-
+        {{ {'tag': reminder.notification_id, 'url': reminder.url, 'clickAction': reminder.url}
+           if phone_notification.startswith('notify.mobile_app_') else {} }}
+  - service: shelfshare.acknowledge_calendar_reminder
+    data:
+      entry_id: !input shelfshare_account
+      reminder_id: "{{ trigger.event.data.reminder_id }}"
+  - if:
+      - condition: template
+        value_template: >-
+          {{ room_venue | trim | lower != '' and (reminder.venue or '') | trim | lower == room_venue | trim | lower }}
+    then: !input room_prep

@@ -1,0 +1,450 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ShelfShare",
+        "description": "Connect using the backend URL and a Home Assistant key from ShelfShare Settings.",
+        "data": {
+          "base_url": "ShelfShare backend URL",
+          "api_key": "ShelfShare API key",
+          "name": "Name"
+        }
+      },
+      "reauth_confirm": {
+        "title": "ShelfShare",
+        "description": "Enter a replacement key for the same account. Existing entities and history will be preserved. If this is a legacy installation, confirm the replacement key belongs to the original account.",
+        "data": {
+          "base_url": "ShelfShare backend URL",
+          "api_key": "ShelfShare API key"
+        }
+      },
+      "reconfigure": {
+        "title": "ShelfShare",
+        "description": "Update the backend URL or key for the same account.",
+        "data": {
+          "base_url": "ShelfShare backend URL",
+          "api_key": "ShelfShare API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to ShelfShare. Try again later.",
+      "invalid_auth": "The key is invalid, expired, revoked, or missing read permission. Replace it in ShelfShare Settings.",
+      "invalid_response": "ShelfShare returned incomplete or unexpected data.",
+      "rate_limited": "ShelfShare is limiting requests. Wait before trying again.",
+      "invalid_url": "Use an HTTPS backend URL without credentials, query parameters or fragments. HTTP is allowed only for local addresses.",
+      "wrong_account": "Use a key for the account already connected to this integration.",
+      "unknown": "Unexpected error."
+    },
+    "abort": {
+      "already_configured": "This ShelfShare account is already configured.",
+      "legacy_entry_reauth": "Reauthenticate the existing ShelfShare entry first to preserve its entities.",
+      "reauth_successful": "ShelfShare credentials updated.",
+      "reconfigure_successful": "ShelfShare configuration updated.",
+      "unknown": "Unexpected error."
+    }
+  },
+  "options": {
+    "abort": {
+      "calendar_unavailable": "The calendar is unavailable. Try again after it refreshes.",
+      "no_calendar_dates": "There are no upcoming dates to configure."
+    },
+    "step": {
+      "init": {
+        "title": "ShelfShare options",
+        "menu_options": {
+          "polling": "Polling",
+          "reminder_default": "Default reminder",
+          "event_reminder": "Event or date reminder",
+          "series_reminder": "Recurring series reminder",
+          "lending_reminders": "Lending reminders",
+          "event_alerts": "Event change alerts"
+        }
+      },
+      "reminder_default": {
+        "title": "Default event reminder",
+        "data": {
+          "enabled": "Enable default reminders",
+          "lead_time": "Lead time in minutes"
+        }
+      },
+      "event_reminder": {
+        "title": "Choose an event or date",
+        "data": {
+          "calendar_date": "Event or date"
+        }
+      },
+      "series_reminder": {
+        "title": "Choose a recurring series",
+        "data": {
+          "calendar_date": "Series"
+        }
+      },
+      "event_timing": {
+        "title": "Reminder timing",
+        "description": "Set the reminder for {event}.",
+        "data": {
+          "mode": "Reminder setting",
+          "lead_time": "Lead time in minutes"
+        }
+      },
+      "lending_reminders": {
+        "title": "Lending reminders",
+        "description": "Use 0 for pickup as soon as the hold is ready and for personal loans on the reminder date.",
+        "data": {
+          "pickup": "Hold ready for pickup",
+          "pickup_hours": "Pickup lead time in hours",
+          "club_due": "Club loan due soon",
+          "club_due_hours": "Club due lead time in hours",
+          "club_overdue": "Club loan overdue",
+          "personal": "Personal loan reminder",
+          "personal_hours": "Personal reminder lead time in hours"
+        }
+      },
+      "event_alerts": {
+        "title": "Event change alerts",
+        "data": {
+          "event_alerts": "Notify me about changes to my events"
+        }
+      },
+      "polling": {
+        "title": "ShelfShare options",
+        "data": {
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "table_command_unavailable": {
+      "message": "This action is unavailable for the current table."
+    },
+    "rules_not_allowed": {
+      "message": "This key does not have permission to ask the Rules Assistant."
+    },
+    "reminder_unavailable": {
+      "message": "This reminder is no longer available."
+    },
+    "reminder_save_failed": {
+      "message": "The delivery confirmation could not be saved."
+    },
+    "cannot_connect": {
+      "message": "Cannot connect to ShelfShare. Try again later."
+    },
+    "invalid_auth": {
+      "message": "The key is invalid, expired, revoked, or missing read permission. Replace it in ShelfShare Settings."
+    },
+    "invalid_response": {
+      "message": "ShelfShare returned incomplete or unexpected data."
+    },
+    "rate_limited": {
+      "message": "ShelfShare is limiting requests. Wait before trying again."
+    },
+    "confirmation_required": {
+      "message": "Open ShelfShare to confirm accept or decline decisions."
+    },
+    "actions_not_allowed": {
+      "message": "This key is read-only. Create an action-enabled key in ShelfShare Settings."
+    },
+    "not_loaded": {
+      "message": "The selected ShelfShare account is not loaded."
+    },
+    "select_account": {
+      "message": "Select a ShelfShare account before running this action."
+    },
+    "already_configured": {
+      "message": "This ShelfShare account is already configured."
+    },
+    "wrong_account": {
+      "message": "Use a key for the account already connected to this integration."
+    }
+  },
+  "entity": {
+    "calendar": {
+      "game_night_calendar": {
+        "name": "ShelfShare Game Night Calendar"
+      }
+    },
+    "sensor": {
+      "upcoming_events_count": {
+        "name": "ShelfShare Upcoming Events"
+      },
+      "lent_out_active_count": {
+        "name": "ShelfShare Lent Out Active"
+      },
+      "borrowed_active_count": {
+        "name": "ShelfShare Borrowed Active"
+      },
+      "collection_games_count": {
+        "name": "ShelfShare Collection Games"
+      },
+      "libraries_count": {
+        "name": "ShelfShare Libraries"
+      },
+      "owned_libraries_count": {
+        "name": "ShelfShare Owned Libraries"
+      },
+      "unread_notifications_count": {
+        "name": "ShelfShare Unread Notifications"
+      },
+      "actionable_notifications_count": {
+        "name": "ShelfShare Actionable Notifications"
+      },
+      "last_sync": {
+        "name": "ShelfShare Last Sync"
+      },
+      "api_health": {
+        "name": "ShelfShare API Health",
+        "state": {
+          "ok": "Healthy",
+          "unknown": "Unknown",
+          "auth_error": "Authentication error",
+          "rate_limited": "Rate limited",
+          "degraded": "Degraded"
+        }
+      }
+    }
+  },
+  "selector": {
+    "table_command": {
+      "options": {
+        "pick": "Pick a game",
+        "show": "Show table",
+        "select": "Select game",
+        "load_kit": "Load game kit",
+        "find": "Find game box",
+        "start": "Start session",
+        "end": "End session",
+        "review": "Open play review",
+        "discard_review": "Discard review",
+        "agenda": "Get game night plans",
+        "ask_rules": "Ask a rules question",
+        "rules_result": "Get rules answer"
+      }
+    },
+    "reminder_mode": {
+      "options": {
+        "inherit": "Use inherited timing",
+        "custom": "Set a lead time",
+        "skip": "Skip reminder"
+      }
+    },
+    "notification_decision": {
+      "options": {
+        "view": "Open in ShelfShare",
+        "snooze": "Snooze for one hour"
+      }
+    }
+  },
+  "services": {
+    "event_alert_details": {
+      "name": "Get event alert",
+      "description": "Event change alerts",
+      "fields": {
+        "entry_id": {
+          "name": "ShelfShare account"
+        },
+        "reminder_id": {
+          "name": "Reminder reference"
+        }
+      }
+    },
+    "acknowledge_event_alert": {
+      "name": "Acknowledge event alert",
+      "description": "Acknowledge event alert",
+      "fields": {
+        "entry_id": {
+          "name": "ShelfShare account"
+        },
+        "reminder_id": {
+          "name": "Reminder reference"
+        }
+      }
+    },
+    "game_table": {
+      "name": "Manage game table",
+      "description": "Manage game table",
+      "fields": {
+        "command": {
+          "name": "Command"
+        },
+        "table": {
+          "name": "Table"
+        },
+        "game_id": {
+          "name": "Game ID"
+        },
+        "game_name": {
+          "name": "Game name"
+        },
+        "shelf": {
+          "name": "Shelf label"
+        },
+        "copy_tag": {
+          "name": "Box tag"
+        },
+        "players": {
+          "name": "Players"
+        },
+        "max_minutes": {
+          "name": "Maximum minutes"
+        },
+        "max_complexity": {
+          "name": "Maximum complexity"
+        },
+        "title": {
+          "name": "Game title"
+        },
+        "usernames": {
+          "name": "Group usernames"
+        },
+        "owned_by": {
+          "name": "Host username"
+        },
+        "with_packing": {
+          "name": "Include packing list"
+        },
+        "request_id": {
+          "name": "Request reference"
+        },
+        "review_id": {
+          "name": "Play review reference"
+        },
+        "question": {
+          "name": "Rules question"
+        },
+        "question_id": {
+          "name": "Prepared question ID"
+        },
+        "locale": {
+          "name": "Language"
+        },
+        "entry_id": {
+          "name": "ShelfShare account"
+        }
+      }
+    },
+    "lending_reminder_details": {
+      "name": "Get lending reminder details",
+      "description": "Read the private details for a lending reminder that is due.",
+      "fields": {
+        "entry_id": {
+          "name": "ShelfShare account"
+        },
+        "reminder_id": {
+          "name": "Reminder reference"
+        }
+      }
+    },
+    "acknowledge_lending_reminder": {
+      "name": "Acknowledge lending reminder",
+      "description": "Confirm that a lending reminder was delivered.",
+      "fields": {
+        "entry_id": {
+          "name": "ShelfShare account"
+        },
+        "reminder_id": {
+          "name": "Reminder reference"
+        }
+      }
+    },
+    "calendar_reminder_details": {
+      "name": "Get calendar reminder details",
+      "description": "Read the private packing list for a reminder that is due.",
+      "fields": {
+        "entry_id": {
+          "name": "ShelfShare account"
+        },
+        "reminder_id": {
+          "name": "Reminder reference"
+        }
+      }
+    },
+    "acknowledge_calendar_reminder": {
+      "name": "Acknowledge calendar reminder",
+      "description": "Confirm that a reminder was delivered.",
+      "fields": {
+        "entry_id": {
+          "name": "ShelfShare account"
+        },
+        "reminder_id": {
+          "name": "Reminder reference"
+        }
+      }
+    },
+    "refresh_now": {
+      "name": "Refresh now",
+      "description": "Refresh ShelfShare data.",
+      "fields": {
+        "entry_id": {
+          "name": "Account",
+          "description": "Select the account when several ShelfShare accounts are connected."
+        }
+      }
+    },
+    "get_diagnostics": {
+      "name": "Get diagnostics",
+      "description": "Return redacted integration health and rate-limit counters.",
+      "fields": {
+        "entry_id": {
+          "name": "Account",
+          "description": "Select the account when several ShelfShare accounts are connected."
+        }
+      }
+    },
+    "mark_notification_read": {
+      "name": "Mark notification as read",
+      "description": "Mark a notification as read.",
+      "fields": {
+        "entry_id": {
+          "name": "Account",
+          "description": "Select the account when several ShelfShare accounts are connected."
+        },
+        "notification_id": {
+          "name": "Notification",
+          "description": "Notification reference from ShelfShare."
+        }
+      }
+    },
+    "complete_notification": {
+      "name": "Complete notification",
+      "description": "Mark a notification as read and completed. This does not accept an invitation or lending request.",
+      "fields": {
+        "entry_id": {
+          "name": "Account",
+          "description": "Select the account when several ShelfShare accounts are connected."
+        },
+        "notification_id": {
+          "name": "Notification",
+          "description": "Notification reference from ShelfShare."
+        }
+      }
+    },
+    "run_notification_action": {
+      "name": "Open or snooze notification",
+      "description": "Mark a notification opened and return its ShelfShare URL, or snooze this notification type for one hour. Accept and decline require confirmation in ShelfShare.",
+      "fields": {
+        "entry_id": {
+          "name": "Account",
+          "description": "Select the account when several ShelfShare accounts are connected."
+        },
+        "notification_id": {
+          "name": "Notification",
+          "description": "Notification reference from ShelfShare."
+        },
+        "notification_type": {
+          "name": "Notification type",
+          "description": "Type from the notification payload."
+        },
+        "related_id": {
+          "name": "Related item",
+          "description": "Related item reference from the notification payload."
+        },
+        "decision": {
+          "name": "Decision",
+          "description": "Open in ShelfShare or snooze; consequential decisions stay in ShelfShare."
+        }
+      }
+    }
+  }
+}

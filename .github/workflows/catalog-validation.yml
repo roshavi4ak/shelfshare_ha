@@ -1,0 +1,16 @@
+# Optional catalog publication gate. Repository license, metadata and branding
+# must be supplied by the publisher before catalog submission.
+name: Validate catalog submission
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hacs/action@main
+        with:
+          category: integration
+          comment: false

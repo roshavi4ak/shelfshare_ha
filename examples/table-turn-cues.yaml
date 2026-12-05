@@ -1,0 +1,39 @@
+blueprint:
+  name: ShelfShare Table Turn Cues
+  description: Send a local light or sound cue before a turn ends and when time is up.
+  domain: automation
+  homeassistant:
+    min_version: 2024.8.0
+  input:
+    table:
+      name: Table identifier
+      default: game_room
+      selector:
+        text: {}
+    warning:
+      name: Turn warning actions
+      default: []
+      selector:
+        action: {}
+    finished:
+      name: Turn finished actions
+      default: []
+      selector:
+        action: {}
+trigger:
+  - platform: event
+    event_type: shelfshare_turn_warning
+    event_data:
+      table: !input table
+    id: warning
+  - platform: event
+    event_type: shelfshare_turn_finished
+    event_data:
+      table: !input table
+    id: finished
+action:
+  - choose:
+      - conditions: "{{ trigger.id == 'warning' }}"
+        sequence: !input warning
+      - conditions: "{{ trigger.id == 'finished' }}"
+        sequence: !input finished

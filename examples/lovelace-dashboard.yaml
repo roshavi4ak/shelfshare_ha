@@ -55,7 +55,7 @@ views:
           No recent notifications.
           {% else %}
           {% for n in notifications[:8] %}
-          - **#{{ n.id }}** [{{ n.type }}] {{ n.message }}
+          - **#{{ n.id }}** [{{ n.type }}] [Open in ShelfShare]({{ n.url }})
           {% endfor %}
           {% endif %}
 
@@ -64,7 +64,7 @@ views:
           - type: markdown
             title: Notification Actions
             content: >
-              Use Developer Tools → Services with the buttons below.
+              Use Developer Tools → Actions with the buttons below.
               Replace `notification_id`, `notification_type`, and `related_id` values as needed.
 
           - type: button
@@ -86,8 +86,8 @@ views:
                 notification_id: 123
 
           - type: button
-            name: Accept Lend Request Example
-            icon: mdi:thumb-up-outline
+            name: Open Lend Request Example
+            icon: mdi:open-in-new
             tap_action:
               action: call-service
               service: shelfshare.run_notification_action
@@ -95,4 +95,4 @@ views:
                 notification_id: 123
                 notification_type: lend_request
                 related_id: "456"
-                decision: accept
+                decision: view

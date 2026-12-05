@@ -1,0 +1,120 @@
+blueprint:
+  name: ShelfShare Box Tag and Room Preset
+  description: Map a game box tag to one table, its shelf light, and your room actions.
+  domain: automation
+  homeassistant:
+    min_version: 2024.8.0
+  input:
+    shelfshare_account:
+      name: ShelfShare account
+      selector:
+        config_entry:
+          integration: shelfshare
+    table:
+      name: Table identifier
+      default: game_room
+      selector:
+        text: {}
+    tag_id:
+      name: Game box tag ID
+      selector:
+        text: {}
+    game_id:
+      name: ShelfShare game ID
+      selector:
+        text: {}
+    game_name:
+      name: Game name
+      selector:
+        text: {}
+    shelf:
+      name: Shelf label
+      default: ""
+      selector:
+        text: {}
+    default_copy:
+      name: Default copy for manual selection
+      description: Enable for only one box of each game at this table.
+      default: true
+      selector:
+        boolean: {}
+    start_on_scan:
+      name: Start the room preset on scan
+      default: false
+      selector:
+        boolean: {}
+    shelf_actions:
+      name: Locate the box
+      description: Choose the shelf light or script to run when you find this game.
+      selector:
+        action: {}
+      default: []
+    start_actions:
+      name: Room setup actions
+      selector:
+        action: {}
+      default: []
+    cleanup_actions:
+      name: Room cleanup actions
+      selector:
+        action: {}
+      default: []
+mode: queued
+variables:
+  start_on_scan: !input start_on_scan
+  copy_tag: !input tag_id
+  default_copy: !input default_copy
+trigger:
+  - platform: event
+    event_type: tag_scanned
+    event_data:
+      tag_id: !input tag_id
+    id: scan
+  - platform: event
+    event_type: shelfshare_table_changed
+    event_data:
+      entry_id: !input shelfshare_account
+      table: !input table
+      game_id: !input game_id
+    id: table
+action:
+  - choose:
+      - conditions: "{{ trigger.id == 'scan' }}"
+        sequence:
+          - service: shelfshare.game_table
+            data:
+              entry_id: !input shelfshare_account
+              table: !input table
+              command: select
+              game_id: !input game_id
+              game_name: !input game_name
+              shelf: !input shelf
+              copy_tag: !input tag_id
+          - if: "{{ start_on_scan }}"
+            then:
+              - service: shelfshare.game_table
+                data:
+                  entry_id: !input shelfshare_account
+                  table: !input table
+                  command: start
+          - service: shelfshare.game_table
+            continue_on_error: true
+            data:
+              entry_id: !input shelfshare_account
+              table: !input table
+              command: load_kit
+      - conditions: >-
+          {{ trigger.event.data.command == 'find' and
+             (trigger.event.data.copy_tag == copy_tag or
+              (not trigger.event.data.copy_tag and default_copy)) }}
+        sequence: !input shelf_actions
+      - conditions: >-
+          {{ trigger.event.data.command == 'start' and
+             (trigger.event.data.copy_tag == copy_tag or
+              (not trigger.event.data.copy_tag and default_copy)) }}
+        sequence: !input start_actions
+      - conditions: >-
+          {{ trigger.event.data.command == 'end' and
+             (trigger.event.data.copy_tag == copy_tag or
+              (not trigger.event.data.copy_tag and default_copy)) }}
+        sequence: !input cleanup_actions

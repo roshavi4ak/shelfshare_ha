@@ -1,0 +1,53 @@
+title: Game room
+views:
+  - title: Table
+    cards:
+      - type: markdown
+        content: |-
+          {% set game = state_attr('sensor.shelfshare_game_room', 'game_name') %}
+          {% if game %}
+          ## {{ game }}
+          {% set shelf = state_attr('sensor.shelfshare_game_room', 'shelf') %}
+          {% if shelf %}Shelf: {{ shelf }}{% endif %}
+          {% set kit = state_attr('sensor.shelfshare_game_room', 'kit_url') %}
+          {% for step in state_attr('sensor.shelfshare_game_room', 'setup_steps') or [] %}
+          {{ step }}
+          {% endfor %}
+          {% if kit %}[Open game kit and score sheet]({{ kit }})
+          {% else %}[Open game]({{ state_attr('sensor.shelfshare_game_room', 'game_url') }}){% endif %}
+          {% else %}
+          Select a game for this table.
+          {% endif %}
+      - type: entities
+        entities:
+          - input_text.shelfshare_pick_game_id
+          - input_text.shelfshare_pick_game_name
+          - script.shelfshare_select_game
+          - timer.shelfshare_turn
+          - input_number.shelfshare_turn_seconds
+          - input_number.shelfshare_warning_seconds
+          - script.shelfshare_new_turn
+          - script.shelfshare_find_box
+          - script.shelfshare_start_room
+          - script.shelfshare_end_room
+      - type: horizontal-stack
+        cards:
+          - type: button
+            name: Pause turn
+            tap_action:
+              action: call-service
+              service: timer.pause
+              target:
+                entity_id: timer.shelfshare_turn
+          - type: button
+            name: Resume turn
+            tap_action:
+              action: call-service
+              service: timer.start
+              target:
+                entity_id: timer.shelfshare_turn
+          - type: button
+            name: Reset turn
+            tap_action:
+              action: call-service
+              service: script.shelfshare_new_turn

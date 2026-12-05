@@ -9,18 +9,20 @@
 - <feature/change 3>
 
 ## Breaking Changes
-- None
+- <list changed payload/control behavior, or explicitly state none after review>
 
 ## Migration / Upgrade Notes
-- Update via HACS custom repository.
+- Update through the HACS custom repository or Marketplace custom link.
 - If service list appears stale, restart Home Assistant after update.
 
 ## Validation Performed
-- [ ] Integration CI check workflow passed
+- [ ] Integration CI, minimum/current HA runtime tests and hassfest passed
 - [ ] Package build workflow/manual script passed
 - [ ] Summary endpoint smoke test passed
 - [ ] Action endpoint smoke test passed (if applicable)
-- [ ] Home Assistant sensor and service checks passed
+- [ ] Home Assistant sensor/action and existing-entry upgrade checks passed
+- [ ] HACS → Marketplace migration verified on the release being supported
+- [ ] Diagnostics and all five locales verified
 
 ## Known Limitations
 - <if none, write "None noted.">

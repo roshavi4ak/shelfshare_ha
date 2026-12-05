@@ -1,0 +1,83 @@
+blueprint:
+  name: ShelfShare Event Change Alert
+  description: Privately notify your phone when one of your ShelfShare Events moves, changes venue, is cancelled or is restored.
+  domain: automation
+  homeassistant:
+    min_version: 2024.8.0
+  input:
+    shelfshare_account:
+      name: ShelfShare account
+      selector:
+        config_entry:
+          integration: shelfshare
+    phone_notification:
+      name: Private notification action
+      description: Enter your phone action or a dedicated private notify action.
+      selector:
+        text: {}
+    moved_label:
+      name: Time change message
+      default: Event time changed
+      selector:
+        text: {}
+    venue_label:
+      name: Venue change message
+      default: Event venue changed
+      selector:
+        text: {}
+    cancelled_label:
+      name: Cancellation message
+      default: Event cancelled
+      selector:
+        text: {}
+    restored_label:
+      name: Restoration message
+      default: Event restored
+      selector:
+        text: {}
+mode: parallel
+max: 100
+variables:
+  phone_notification: !input phone_notification
+  moved_label: !input moved_label
+  venue_label: !input venue_label
+  cancelled_label: !input cancelled_label
+  restored_label: !input restored_label
+trigger:
+  - platform: event
+    event_type: shelfshare_event_alert_due
+    event_data:
+      entry_id: !input shelfshare_account
+condition:
+  - condition: template
+    value_template: "{{ phone_notification.startswith('notify.') }}"
+action:
+  - service: shelfshare.event_alert_details
+    data:
+      entry_id: !input shelfshare_account
+      reminder_id: "{{ trigger.event.data.reminder_id }}"
+    response_variable: alert
+  - service: "{{ phone_notification }}"
+    data:
+      title: "{{ alert.title }}"
+      message: |-
+        {% set labels = {'moved': moved_label, 'venue_changed': venue_label, 'cancelled': cancelled_label, 'restored': restored_label} -%}
+        {{ labels[alert.kind] }}
+        {% if alert.kind == 'moved' -%}
+        {{ as_local(as_datetime(alert.old_start)).strftime('%Y-%m-%d %H:%M') }} → {{ as_local(as_datetime(alert.starts_at)).strftime('%Y-%m-%d %H:%M') }}
+        {%- elif alert.kind != 'cancelled' -%}
+        {{ as_local(as_datetime(alert.starts_at)).strftime('%Y-%m-%d %H:%M') }}
+        {%- endif %}
+        {%- if alert.venue and alert.kind != 'cancelled' %}
+        {{ alert.venue }}
+        {%- endif %}
+        {% if not phone_notification.startswith('notify.mobile_app_') %}
+        {{ alert.url }}
+        {% endif %}
+      data: >-
+        {{ {'tag': alert.notification_id, 'url': alert.url, 'clickAction': alert.url}
+           if phone_notification.startswith('notify.mobile_app_') else {} }}
+  - service: shelfshare.acknowledge_event_alert
+    data:
+      entry_id: !input shelfshare_account
+      reminder_id: "{{ trigger.event.data.reminder_id }}"
